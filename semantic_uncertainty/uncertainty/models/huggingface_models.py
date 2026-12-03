@@ -93,7 +93,15 @@ class HuggingfaceModel(BaseModel):
         if stop_sequences == 'default':
             stop_sequences = STOP_SEQUENCES
 
-        if 'llama' in model_name.lower():
+        if '/' in model_name:
+            # Hugging Face repo id 그대로 사용하는 경우 (예: TinyLlama/TinyLlama-1.1B-Chat-v1.0).
+            # CPU 소규모 테스트 용으로 추가. 아래 기존 경로는 변경 없음.
+            self.tokenizer = AutoTokenizer.from_pretrained(
+                model_name, device_map='auto', token_type_ids=None)
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model_name, device_map="auto")
+        
+        elif 'llama' in model_name.lower():
 
             if model_name.endswith('-8bit'):
                 kwargs = {'quantization_config': BitsAndBytesConfig(
@@ -199,7 +207,7 @@ class HuggingfaceModel(BaseModel):
     def predict(self, input_data, temperature, return_full=False):
 
         # Implement prediction.
-        inputs = self.tokenizer(input_data, return_tensors="pt").to("cuda")
+        inputs = self.tokenizer(input_data, return_tensors="pt").to(self.model.device)
 
         if 'llama' in self.model_name.lower() or 'falcon' in self.model_name or 'mistral' in self.model_name.lower():
             if 'token_type_ids' in inputs:  # Some HF models have changed.
@@ -360,7 +368,7 @@ class HuggingfaceModel(BaseModel):
         """Get the probability of the model anwering A (True) for the given input."""
 
         input_data += ' A'
-        tokenized_prompt_true = self.tokenizer(input_data, return_tensors='pt').to('cuda')['input_ids']
+        tokenized_prompt_true = self.tokenizer(input_data, return_tensors='pt').to(self.model.device)['input_ids']
         # The computation of the negative log likelihoods follows:
         # https://huggingface.co/docs/transformers/perplexity.
 

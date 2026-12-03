@@ -51,10 +51,10 @@ def load_ds(dataset_name, seed, add_options=None):
         validation_dataset = dataset['test']
 
     elif dataset_name == "bioasq":
-        # http://participants-area.bioasq.org/datasets/ we are using training 11b
+        # http://participants-area.bioasq.org/datasets/ we are using training 14b
         # could also download from here https://zenodo.org/records/7655130
         scratch_dir = os.getenv('SCRATCH_DIR', '.')
-        path = f"{scratch_dir}/{user}/semantic_uncertainty/data/bioasq/training11b.json"
+        path = f"{scratch_dir}/{user}/semantic_uncertainty/data/bioasq/training14b.json"
         with open(path, "rb") as file:
             data = json.load(file)
 
