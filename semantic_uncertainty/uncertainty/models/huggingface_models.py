@@ -92,8 +92,15 @@ class HuggingfaceModel(BaseModel):
 
         if stop_sequences == 'default':
             stop_sequences = STOP_SEQUENCES
+            
+        if 'qwen' in model_name.lower():
+            model_id = model_name if '/' in model_name else f'Qwen/{model_name}'
+            self.tokenizer = AutoTokenizer.from_pretrained(
+                model_id, clean_up_tokenization_spaces=False)
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model_id, device_map='auto', torch_dtype=torch.bfloat16)
 
-        if '/' in model_name:
+        elif '/' in model_name:       
             # Hugging Face repo id 그대로 사용하는 경우 (예: TinyLlama/TinyLlama-1.1B-Chat-v1.0).
             # CPU 소규모 테스트 용으로 추가. 아래 기존 경로는 변경 없음.
             self.tokenizer = AutoTokenizer.from_pretrained(
@@ -209,7 +216,8 @@ class HuggingfaceModel(BaseModel):
         # Implement prediction.
         inputs = self.tokenizer(input_data, return_tensors="pt").to(self.model.device)
 
-        if 'llama' in self.model_name.lower() or 'falcon' in self.model_name or 'mistral' in self.model_name.lower():
+        if ('llama' in self.model_name.lower() or 'falcon' in self.model_name
+                or 'mistral' in self.model_name.lower() or 'qwen' in self.model_name.lower()):    
             if 'token_type_ids' in inputs:  # Some HF models have changed.
                 del inputs['token_type_ids']
             pad_token_id = self.tokenizer.eos_token_id

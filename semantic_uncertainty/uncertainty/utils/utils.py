@@ -110,6 +110,9 @@ def get_parser(stages=['generate', 'compute']):
     if 'compute' in stages:
         parser.add_argument('--recompute_accuracy',
                             default=False, action=argparse.BooleanOptionalAction)
+        parser.add_argument('--restore_dir', type=str, default=None,
+                            help='Local directory holding the pkl files of a finished generate_answers run. '
+                                 'If set, files are read from here instead of wandb.')        
         parser.add_argument('--eval_wandb_runid', type=str,
                             help='wandb run id of the dataset to evaluate on')
         parser.add_argument('--train_wandb_runid', type=str, default=None,

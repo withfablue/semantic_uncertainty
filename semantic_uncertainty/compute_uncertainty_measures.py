@@ -39,7 +39,21 @@ def main(args):
     wandb_dir = f'{scratch_dir}/{user}/uncertainty'
     slurm_jobid = os.getenv('SLURM_JOB_ID', None)
     project = "semantic_uncertainty" if not args.debug else "semantic_uncertainty_debug"
-    if args.assign_new_wandb_id:
+    if args.restore_dir is not None:
+        logging.info('Restoring generation files from local dir %s.', args.restore_dir)
+        os.makedirs(wandb_dir, exist_ok=True)
+        wandb.init(
+            project=project,
+            dir=wandb_dir,
+            notes=f'restore_dir: {args.restore_dir}, experiment_lot: {args.experiment_lot}',
+            config=args.__dict__,
+        )
+
+        def restore(filename):
+            class Restored:
+                name = f'{args.restore_dir}/{filename}'
+            return Restored
+    elif args.assign_new_wandb_id:
         logging.info('Assign new wandb_id.')
         api = wandb.Api()
         old_run = api.run(f'{args.restore_entity_eval}/{project}/{args.eval_wandb_runid}')
@@ -106,7 +120,7 @@ def main(args):
             entailment_model = EntailmentGPT35(args.entailment_cache_id, args.entailment_cache_only)
         elif args.entailment_model == 'gpt-4-turbo':
             entailment_model = EntailmentGPT4Turbo(args.entailment_cache_id, args.entailment_cache_only)
-        elif 'llama' in args.entailment_model.lower():
+        elif 'llama' in args.entailment_model.lower() or 'qwen' in args.entailment_model.lower():
             entailment_model = EntailmentLlama(args.entailment_cache_id, args.entailment_cache_only, args.entailment_model)
         else:
             raise ValueError
@@ -160,7 +174,7 @@ def main(args):
         # This is usually not enabled.
         logging.warning('Recompute accuracy enabled. This does not apply to precomputed p_true!')
         metric = utils.get_metric(args.metric)
-
+        
     # Restore outputs from `generate_answrs.py` run.
     result_dict_pickle = restore('uncertainty_measures.pkl')
     with open(result_dict_pickle.name, "rb") as infile:
