@@ -212,7 +212,11 @@ class HuggingfaceModel(BaseModel):
         self.token_limit = 4096 if 'Llama-2' in model_name else 2048
 
     def predict(self, input_data, temperature, return_full=False):
-
+        if 'qwen' in self.model_name.lower():
+            # Qwen3: 채팅 템플릿을 쓰고 생각(thinking) 모드를 끈다.
+            input_data = self.tokenizer.apply_chat_template(
+                [{'role': 'user', 'content': input_data}], tokenize=False,
+                add_generation_prompt=True, enable_thinking=False)
         # Implement prediction.
         inputs = self.tokenizer(input_data, return_tensors="pt").to(self.model.device)
 
@@ -252,7 +256,8 @@ class HuggingfaceModel(BaseModel):
                 len(outputs.sequences[0]), self.token_limit)
 
         full_answer = self.tokenizer.decode(
-            outputs.sequences[0], skip_special_tokens=True)
+            outputs.sequences[0],
+            skip_special_tokens='qwen' not in self.model_name.lower())
 
         if return_full:
             return full_answer
